@@ -175,51 +175,47 @@ class EditBookingView(View):
 class DashboardView(View):
     def get(self,request):
         from datetime import date, time, datetime
-        today=date.today()
+        today = date.today()
 
-        #get bookings created today
         today_min = datetime.combine(today, time.min)
         today_max = datetime.combine(today, time.max)
-        today_range=(today_min, today_max)
-        new_bookings = (Booking.objects
-            .filter(created__range=today_range)
-            .values("id")
-            ).count()
+        today_range = (today_min, today_max)
 
-        #get incoming guests
-        incoming = (Booking.objects
-            .filter(checkin=today)
-            .exclude(state="DEL")
-            .values("id")
-            ).count()
+        new_bookings = Booking.objects.filter(
+            created__range=today_range
+        ).values("id").count()
 
-        #get outcoming guests
-        outcoming = (Booking.objects
-            .filter(checkout=today)
-            .exclude(state="DEL")
-            .values("id")
-            ).count()
-        
-        #get outcoming guests
-        invoiced = (Booking.objects
-            .filter(created__range=today_range)
-            .exclude(state="DEL")
-            .aggregate(Sum('total'))
-        )
+        incoming = Booking.objects.filter(
+            checkin=today
+        ).exclude(state="DEL").values("id").count()
 
-        #preparing context data
+        outcoming = Booking.objects.filter(
+            checkout=today
+        ).exclude(state="DEL").values("id").count()
+
+        invoiced = Booking.objects.filter(
+            created__range=today_range
+        ).exclude(state="DEL").aggregate(Sum('total'))
+
+        confirmed_bookings = Booking.objects.filter(state="NEW").count()
+        total_rooms = Room.objects.count()
+
+        occupation_percentage = 0
+        if total_rooms > 0:
+            occupation_percentage = round((confirmed_bookings / total_rooms) * 100, 2)
+
         dashboard = {
-            'new_bookings':new_bookings,
-            'incoming_guests':incoming,
-            'outcoming_guests':outcoming,
-            'invoiced':invoiced
+            'new_bookings': new_bookings,
+            'incoming_guests': incoming,
+            'outcoming_guests': outcoming,
+            'invoiced': invoiced,
+            'occupation_percentage': occupation_percentage
+        }
 
-        }
-        print(dashboard)
         context = {
-            'dashboard':dashboard
+            'dashboard': dashboard
         }
-        return render(request,"dashboard.html",context)
+        return render(request, "dashboard.html", context)
 
 class RoomDetailsView(View):
     def get(self,request,pk):
@@ -241,3 +237,21 @@ class RoomsView(View):
             'rooms':rooms
         }
         return render(request,"rooms.html",context)
+    
+#funcion de filtrado para el punto 1
+class RoomFilterView(View):
+    def get(self, request):
+        filter_value = request.GET.get("filter", "").strip()
+
+        rooms = Room.objects.all()
+
+        if filter_value:
+            rooms = rooms.filter(name__icontains=filter_value)
+
+        rooms = rooms.values("name", "room_type__name", "id")
+
+        context = {
+            "rooms": rooms,
+            "filter_value": filter_value,
+        }
+        return render(request, "rooms.html", context)

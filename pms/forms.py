@@ -1,7 +1,7 @@
 from django import forms
 from django.forms import ModelForm
 from .models import Booking, Customer
-from datetime import datetime
+from datetime import datetime, date
 class RoomSearchForm(ModelForm):
     class Meta:
         model = Booking
@@ -51,3 +51,25 @@ class BookingFormExcluded(ModelForm):
             'state':forms.HiddenInput(),
         }
     
+class BookingDatesForm(ModelForm):
+    class Meta:
+        model = Booking
+        fields = ['checkin', 'checkout']  
+        widgets = {
+            'checkin': forms.DateInput(attrs={'type':'date','min':datetime.today().strftime('%Y-%m-%d')}),
+            'checkout': forms.DateInput(attrs={'type':'date','max':datetime.today().replace(month=12, day=31).strftime('%Y-%m-%d')}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        checkin = cleaned_data.get("checkin")
+        checkout = cleaned_data.get("checkout")
+        today = date.today()
+
+        if checkin and checkin < today:
+            raise forms.ValidationError("La fecha de entrada no puede ser anterior a hoy.")
+
+        if checkin and checkout and checkout <= checkin:
+            raise forms.ValidationError("La fecha de salida debe ser posterior a la fecha de entrada.")
+
+        return cleaned_data

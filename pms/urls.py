@@ -11,4 +11,6 @@ urlpatterns = [
     path("rooms/",views.RoomsView.as_view(),name = "rooms"),
     path("room/<str:pk>/",views.RoomDetailsView.as_view(),name = "room_details"),
     path("dashboard/",views.DashboardView.as_view(),name = "dashboard")
+    path("booking/<str:pk>/dates/", views.EditBookingView.as_view(), name="edit_booking_dates"),
+
 ]

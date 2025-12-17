@@ -1,6 +1,9 @@
 from django.contrib import admin
-
 from .models import Room, Booking, Customer, Room_type
-# Register your models here.
+from .forms import BookingDatesForm
 
-admin.site.register([Room, Booking, Customer,Room_type])
+class BookingAdmin(admin.ModelAdmin):
+    form = BookingDatesForm
+
+admin.site.register(Booking, BookingAdmin)
+admin.site.register([Room, Customer, Room_type])

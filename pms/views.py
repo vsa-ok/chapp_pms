@@ -149,28 +149,70 @@ class DeleteBookingView(View):
 
 
 class EditBookingView(View):
-    #renders the booking edition form
-    def get(self,request,pk):
-
+    def get(self, request, pk, *args, **kwargs):
         booking = Booking.objects.get(id=pk)
-        booking_form = BookingForm(prefix="booking",instance=booking)
-        customer_form = CustomerForm(prefix="customer",instance=booking.customer)
-        context = {
-            'booking_form':booking_form,
-            'customer_form':customer_form
 
-        }
-        return render(request,"edit_booking.html",context)
+        if request.path.endswith("/dates/"):
+            booking_form = BookingDatesForm(instance=booking)
+            return render(
+                request,
+                "edit_booking_dates.html",
+                {
+                    "booking": booking,
+                    "booking_form": booking_form
+                }
+            )
 
+        customer_form = CustomerForm(
+            prefix="customer",
+            instance=booking.customer
+        )
+        return render(
+            request,
+            "edit_booking.html",
+            {
+                "booking": booking,
+                "customer_form": customer_form
+            }
+        )
 
-    #updates the customer form
     @method_decorator(ensure_csrf_cookie)
-    def post(self,request,pk):
+    def post(self, request, pk, *args, **kwargs):
         booking = Booking.objects.get(id=pk)
-        customer_form = CustomerForm(request.POST,prefix = "customer",instance=booking.customer)
+
+        # --- POST FORMULARIO DE FECHAS ---
+        if request.path.endswith("/dates/"):
+            booking_form = BookingDatesForm(request.POST, instance=booking)
+            if booking_form.is_valid():
+                booking_form.save()
+                return redirect("home")
+
+            return render(
+                request,
+                "edit_booking_dates.html",
+                {
+                    "booking": booking,
+                    "booking_form": booking_form
+                }
+            )
+
+        customer_form = CustomerForm(
+            request.POST,
+            prefix="customer",
+            instance=booking.customer
+        )
         if customer_form.is_valid():
             customer_form.save()
-            return redirect("/")
+            return redirect("home")
+
+        return render(
+            request,
+            "edit_booking.html",
+            {
+                "booking": booking,
+                "customer_form": customer_form
+            }
+        )
 
 class DashboardView(View):
     def get(self,request):

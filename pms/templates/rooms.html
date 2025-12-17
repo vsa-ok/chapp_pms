@@ -1,19 +1,54 @@
-{% extends "main.html"%}
+{% extends "main.html" %}
 
 {% block content %}
+
 <h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
+<div style="margin-bottom: 20px; max-width: 500px;">
+    <form method="get" action="{% url 'rooms_filter' %}" style="display: flex; gap: 10px; align-items: center;">
+        <input 
+            type="text"
+            name="filter"
+            placeholder="Buscar habitación por nombre..."
+            value="{{ filter_text }}"
+            style="
+                flex: 1;
+                padding: 8px 12px;
+                border: 1px solid #ccc;
+                border-radius: 5px;
+                font-size: 14px;
+            "
+        >
+        <button type="submit" style="
+            padding: 8px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        ">
+            Buscar
+        </button>
+    </form>
+</div>
+
+{% for room in rooms %}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
+        <div>
+            {{ room.name }} ({{ room.room_type__name }})
         </div>
         <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+            <a href="{% url 'room_details' pk=room.id %}">Ver detalles</a>
         </div>
-        
     </div>
-    
 </div>
 {% endfor %}
-{% endblock content%}
+
+{% if rooms|length == 0 %}
+<div class="alert alert-warning">
+    No hay habitaciones que coincidan con el filtro
+</div>
+{% endif %}
+
+{% endblock content %}
